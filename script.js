@@ -1,20 +1,20 @@
 "use strict";
-/* Ranna — original Bengali cooking game. No external assets. */
+/* Ranna — original Bengali cooking game. Ingredient photos generated for Ranna. */
 const $ = id => document.getElementById(id);
 
 const DISHES = [
   { name:"Luchi Alur Dom", bn:"লুচি আলুর দম", price:120, unlock:0, color:"#e9b44c",
-    steps:[["Maida dough","#d9b380"],["Roll luchi","#e6c98f"],["Hot oil","#f4b942"],["Potato","#c98f4e"],["Tomato-ginger","#c7512c"],["Garam masala","#7a4a21"]] },
+    steps:[["Maida dough","#d9b380","maida-dough"],["Roll luchi","#e6c98f","roll-luchi"],["Hot oil","#f4b942","hot-oil"],["Potato","#c98f4e","potato"],["Tomato-ginger","#c7512c","tomato-ginger"],["Garam masala","#7a4a21","garam-masala"]] },
   { name:"Begun Bhaja", bn:"বেগুন ভাজা", price:80, unlock:0, color:"#8e5aa8",
-    steps:[["Brinjal slices","#6d3b8a"],["Turmeric","#e9a13b"],["Salt","#b9c4bb"],["Mustard oil","#d9a51f"],["Fry golden","#c7512c"]] },
+    steps:[["Brinjal slices","#6d3b8a","brinjal"],["Turmeric","#e9a13b","turmeric"],["Salt","#b9c4bb","salt"],["Mustard oil","#d9a51f","mustard-oil"],["Fry golden","#c7512c","fry-golden"]] },
   { name:"Mishti Doi", bn:"মিষ্টি দই", price:100, unlock:1, color:"#f3dfba",
-    steps:[["Milk","#e8e2d2"],["Sugar","#cfc4ae"],["Jaggery","#a05a2c"],["Curd culture","#efe6d0"],["Earthen pot","#b0623a"],["Set slowly","#8a6d3b"]] },
+    steps:[["Milk","#e8e2d2","milk"],["Sugar","#cfc4ae","sugar"],["Jaggery","#a05a2c","jaggery"],["Curd culture","#efe6d0","curd"],["Earthen pot","#b0623a","earthen-pot"],["Set slowly","#8a6d3b","earthen-pot"]] },
   { name:"Shorshe Ilish", bn:"সরষে ইলিশ", price:350, unlock:2, color:"#d9a51f",
-    steps:[["Ilish fish","#7d99ae"],["Mustard paste","#d9a51f"],["Turmeric","#e9a13b"],["Green chilli","#2e7d46"],["Mustard oil","#c98f1f"],["Steam","#9fb3a4"]] },
+    steps:[["Ilish fish","#7d99ae","ilish"],["Mustard paste","#d9a51f","mustard-paste"],["Turmeric","#e9a13b","turmeric"],["Green chilli","#2e7d46","green-chilli"],["Mustard oil","#c98f1f","mustard-oil"],["Steam","#9fb3a4","steam"]] },
   { name:"Chingri Malai Curry", bn:"চিংড়ি মালাই কারি", price:320, unlock:3, color:"#f0c297",
-    steps:[["Prawns","#e07856"],["Coconut milk","#efe6d0"],["Onion","#c9a0b4"],["Ginger","#d9b380"],["Bay leaf","#4a7a4f"],["Ghee","#f4b942"]] },
+    steps:[["Prawns","#e07856","prawns"],["Coconut milk","#efe6d0","coconut-milk"],["Onion","#c9a0b4","onion"],["Ginger","#d9b380","ginger"],["Bay leaf","#4a7a4f","bay-leaf"],["Ghee","#f4b942","ghee"]] },
   { name:"Kosha Mangsho", bn:"কষা মাংস", price:380, unlock:4, color:"#8a3b22",
-    steps:[["Mutton","#9c4a3a"],["Onion","#c9a0b4"],["Ginger-garlic","#d9b380"],["Curd","#efe6d0"],["Kashmiri chilli","#c0392b"],["Slow cook","#7a4a21"]] },
+    steps:[["Mutton","#9c4a3a","mutton"],["Onion","#c9a0b4","onion"],["Ginger-garlic","#d9b380","ginger-garlic"],["Curd","#efe6d0","curd"],["Kashmiri chilli","#c0392b","kashmiri-chilli"],["Slow cook","#7a4a21","slow-cook"]] },
 ];
 const CUSTOMERS = [
   ["Ananya","#c7512c"],["Rahul","#1f6a45"],["Priya","#8e5aa8"],["Arjun","#2563a8"],
@@ -78,6 +78,7 @@ function newOrder(){
   $("trayTitle").textContent = "Ingredients";
   document.querySelectorAll(".heat button").forEach(b=>b.classList.toggle("active", b.dataset.heat==="2"));
   setFlames(1);
+  dish.steps.forEach(s=>{const im=new Image(); im.src=`ingredients/${s[2]}.webp`;});
   renderTray(); renderDots(); updateStepText(); renderMenu();
   updatePatience();
 
@@ -110,9 +111,9 @@ function updateStepText(){
   }
 }
 function renderTray(){
-  const items = shuffle(dish.steps.map((s,i)=>({name:s[0],color:s[1],i})));
+  const items = shuffle(dish.steps.map((s,i)=>({name:s[0],color:s[1],img:s[2],i})));
   $("ingredients").innerHTML = items.map(it=>
-    `<button type="button" class="ing" data-i="${it.i}"><span class="chip" style="background:${it.color}">${initials(it.name)}</span>${it.name}</button>`).join("");
+    `<button type="button" class="ing" data-i="${it.i}" aria-label="Add ${it.name}"><img src="ingredients/${it.img}.webp" alt="${it.name}" loading="eager" decoding="async"><span>${it.name}</span></button>`).join("");
   document.querySelectorAll(".ing").forEach(btn=>btn.addEventListener("click",()=>tapIngredient(btn)));
   markHint();
 }
@@ -126,10 +127,10 @@ function tapIngredient(btn){
   const i = Number(btn.dataset.i);
   if(i===step){
     btn.classList.add("used"); btn.classList.remove("hint");
-    const [name,color] = dish.steps[step];
-    const chip=document.createElement("span");
-    chip.textContent=initials(name); chip.style.background=color; chip.title=name;
-    $("inPan").appendChild(chip);
+    const [name,color,img] = dish.steps[step];
+    const pic=document.createElement("img");
+    pic.src=`ingredients/${img}.webp`; pic.alt=name; pic.title=name;
+    $("inPan").appendChild(pic);
     step++; beep(520+step*60);
     $("food").style.background = dish.color;
     if(step>=dish.steps.length){ startCooking(); }
