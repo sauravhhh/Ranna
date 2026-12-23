@@ -2,93 +2,113 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ranna — Bengali Kitchen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Ranna — Bengali Night Market</title>
 <meta name="description" content="Ranna is a Bengali cooking game. Serve Luchi Alur Dom, Shorshe Ilish, Kosha Mangsho, Chingri Malai Curry and more, step by step, at the right heat.">
-<meta name="theme-color" content="#173f2c">
+<meta name="theme-color" content="#29090e">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="phone">
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 48 48"><path d="M8 22h32c0 9-6 15-16 15S8 31 8 22Z" fill="#f4b942"/><path d="M5 22h38" stroke="#173f2c" stroke-width="3" stroke-linecap="round"/><path d="M17 15c-2-3 2-4 0-7M25 15c-2-3 2-4 0-7M33 15c-2-3 2-4 0-7" stroke="#c7512c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<div class="scene" id="scene">
+  <div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="counter" aria-hidden="true"></div>
+
+  <header class="hud">
+    <div class="hud-left">
+      <div class="loc">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M8 22h32c0 9-6 15-16 15S8 31 8 22Z" fill="#f4b942"/><path d="M5 22h38" stroke="#173f2c" stroke-width="3" stroke-linecap="round"/><path d="M17 15c-2-3 2-4 0-7M25 15c-2-3 2-4 0-7M33 15c-2-3 2-4 0-7" stroke="#c7512c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+        </span>
+        <span class="pin" aria-hidden="true">◎</span>
+        <span>KOLKATA · <span id="orderNo">1/8</span></span>
       </div>
-      <div>
-        <h1>Ranna</h1>
-        <p>Bengali kitchen</p>
+      <h1 id="dishName">Luchi Alur Dom</h1>
+      <div class="sub"><span id="dishBn" class="bn"></span><span class="dot-sep">·</span><span id="dishPrice">₹120</span></div>
+      <div class="customer-line">
+        <span class="avatar" id="avatar">A</span>
+        <span><b id="customerName">Ananya</b> is waiting</span>
       </div>
+      <div class="patience" aria-label="Customer patience"><i id="patienceBar"></i></div>
+      <div class="dots" id="dots" aria-label="Recipe progress"></div>
     </div>
-    <div class="stats">
-      <span class="stat" title="Coins">₹ <b id="coins">0</b></span>
-      <span class="stat" title="Served">✓ <b id="served">0</b></span>
+
+    <div class="hud-right">
+      <div class="icon-row">
+        <button type="button" class="icon-btn" id="bookBtn" aria-label="Recipe book" title="Recipe book">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9.2 3.5 5 3.5 2 4.6v14.5c3-1 7-1 10 1.2 3-2.2 7-2.2 10-1.2V4.6C19 3.5 14.8 3.5 12 6Zm0 0v14"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="soundBtn" aria-label="Sound on or off" aria-pressed="true" title="Sound">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </button>
+        <button type="button" class="icon-btn hint-btn" id="hintBtn" aria-label="Hints on or off" aria-pressed="true" title="Hints">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3Z"/></svg>
+          <span class="badge" id="hintBadge"></span>
+        </button>
+        <button type="button" class="icon-btn" id="menuBtn" aria-label="Stall menu" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+      <div class="heat" role="group" aria-label="Heat control">
+        <button type="button" data-heat="1">Low</button>
+        <button type="button" data-heat="2" class="active">Med</button>
+        <button type="button" data-heat="3">High</button>
+      </div>
+      <div class="stats">
+        <span class="stat" title="Coins">₹ <b id="coins">0</b></span>
+        <span class="stat" title="Served">✓ <b id="served">0</b></span>
+      </div>
     </div>
   </header>
 
-  <section class="customer card" aria-live="polite">
-    <div class="avatar" id="avatar">A</div>
-    <div class="customer-main">
-      <div class="customer-line">
-        <b id="customerName">Ananya</b>
-        <span id="orderNo">Order 1 of 8</span>
-      </div>
-      <div class="order-line">wants <b id="dishName">Luchi Alur Dom</b> <span id="dishBn" class="bn"></span></div>
-      <div class="patience" aria-label="Customer patience"><i id="patienceBar"></i></div>
-    </div>
-    <div class="price" id="dishPrice">₹120</div>
-  </section>
-
-  <section class="stage card">
-    <div class="stall" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <section class="stage" aria-label="Kadai">
+    <div class="tray-side left" aria-hidden="true"><i class="greens"></i><i class="greens g2"></i></div>
+    <div class="bottles" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
     <div class="steam" id="steam" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="kadai-wrap">
       <div class="kadai" id="kadai">
         <div class="food" id="food"></div>
         <div class="in-pan" id="inPan"></div>
+        <div class="khunti" aria-hidden="true"><i></i></div>
       </div>
-      <div class="flames" id="flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="burner" aria-hidden="true">
+        <div class="flames" id="flames"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
     </div>
-    <p class="step-text" id="stepText">Add the first ingredient</p>
-    <div class="dots" id="dots" aria-label="Recipe progress"></div>
+  </section>
 
+  <section class="dock">
     <div class="cookbox" id="cookbox" hidden>
       <div class="cook-label"><span>Doneness</span><b id="cookState">Cooking…</b></div>
       <div class="doneness"><div class="zone"></div><i id="doneBar"></i></div>
-      <div class="heat" role="group" aria-label="Heat control">
-        <button type="button" data-heat="1">Low</button>
-        <button type="button" data-heat="2" class="active">Medium</button>
-        <button type="button" data-heat="3">High</button>
-      </div>
     </div>
-  </section>
-
-  <section class="tray card">
-    <div class="tray-head">
-      <h2 id="trayTitle">Ingredients</h2>
-      <button type="button" class="hint-btn" id="hintBtn" aria-pressed="true">Hints on</button>
-    </div>
+    <h2 class="sr" id="trayTitle">Ingredients</h2>
     <div class="ingredients" id="ingredients"></div>
-    <button type="button" class="serve" id="serveBtn" hidden>Serve</button>
+    <p class="step-text" id="stepText">Tap to start cooking</p>
+    <button type="button" class="serve" id="serveBtn" hidden>Serve <kbd>Space</kbd></button>
   </section>
 
-  <section class="menu card">
-    <h2>Menu</h2>
+  <section class="menu-panel" id="menuPanel" hidden aria-label="Recipe book">
+    <div class="menu-head">
+      <h2>Recipe book</h2>
+      <button type="button" class="icon-btn" id="menuClose" aria-label="Close recipe book">✕</button>
+    </div>
     <div class="menu-list" id="menuList"></div>
+    <footer>Ranna · Bengali night market · Best day <b id="best">₹0</b></footer>
   </section>
-
-  <footer>Original Bengali cooking game · Best day <b id="best">₹0</b></footer>
 </div>
 
 <div class="overlay" id="overlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-logo" aria-hidden="true">র</div>
+    <div class="sheet-logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M8 22h32c0 9-6 15-16 15S8 31 8 22Z" fill="#f4b942"/><path d="M5 22h38" stroke="#173f2c" stroke-width="3" stroke-linecap="round"/><path d="M17 15c-2-3 2-4 0-7M25 15c-2-3 2-4 0-7M33 15c-2-3 2-4 0-7" stroke="#c7512c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <p class="sheet-loc">◎ KOLKATA · NIGHT MARKET</p>
     <h2 id="sheetTitle">Ranna</h2>
     <p id="sheetText"></p>
     <div class="sheet-stats" id="sheetStats"></div>
-    <button type="button" class="primary" id="sheetBtn">Start cooking</button>
+    <button type="button" class="primary" id="sheetBtn">Start cooking <kbd>Space</kbd></button>
   </div>
 </div>
 
