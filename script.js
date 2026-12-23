@@ -1,0 +1,242 @@
+"use strict";
+/* Ranna — original Bengali cooking game. No external assets. */
+const $ = id => document.getElementById(id);
+
+const DISHES = [
+  { name:"Luchi Alur Dom", bn:"লুচি আলুর দম", price:120, unlock:0, color:"#e9b44c",
+    steps:[["Maida dough","#d9b380"],["Roll luchi","#e6c98f"],["Hot oil","#f4b942"],["Potato","#c98f4e"],["Tomato-ginger","#c7512c"],["Garam masala","#7a4a21"]] },
+  { name:"Begun Bhaja", bn:"বেগুন ভাজা", price:80, unlock:0, color:"#8e5aa8",
+    steps:[["Brinjal slices","#6d3b8a"],["Turmeric","#e9a13b"],["Salt","#b9c4bb"],["Mustard oil","#d9a51f"],["Fry golden","#c7512c"]] },
+  { name:"Mishti Doi", bn:"মিষ্টি দই", price:100, unlock:1, color:"#f3dfba",
+    steps:[["Milk","#e8e2d2"],["Sugar","#cfc4ae"],["Jaggery","#a05a2c"],["Curd culture","#efe6d0"],["Earthen pot","#b0623a"],["Set slowly","#8a6d3b"]] },
+  { name:"Shorshe Ilish", bn:"সরষে ইলিশ", price:350, unlock:2, color:"#d9a51f",
+    steps:[["Ilish fish","#7d99ae"],["Mustard paste","#d9a51f"],["Turmeric","#e9a13b"],["Green chilli","#2e7d46"],["Mustard oil","#c98f1f"],["Steam","#9fb3a4"]] },
+  { name:"Chingri Malai Curry", bn:"চিংড়ি মালাই কারি", price:320, unlock:3, color:"#f0c297",
+    steps:[["Prawns","#e07856"],["Coconut milk","#efe6d0"],["Onion","#c9a0b4"],["Ginger","#d9b380"],["Bay leaf","#4a7a4f"],["Ghee","#f4b942"]] },
+  { name:"Kosha Mangsho", bn:"কষা মাংস", price:380, unlock:4, color:"#8a3b22",
+    steps:[["Mutton","#9c4a3a"],["Onion","#c9a0b4"],["Ginger-garlic","#d9b380"],["Curd","#efe6d0"],["Kashmiri chilli","#c0392b"],["Slow cook","#7a4a21"]] },
+];
+const CUSTOMERS = [
+  ["Ananya","#c7512c"],["Rahul","#1f6a45"],["Priya","#8e5aa8"],["Arjun","#2563a8"],
+  ["Mou","#d97706"],["Sourav","#0f766e"],["Ishita","#be3455"],["Debjit","#5b5bd6"],
+  ["Riya","#b45309"],["Kunal","#166534"],["Tania","#9333ea"],["Biplab","#0369a1"],
+];
+const ORDERS_PER_DAY = 8;
+
+let coins = 0, served = 0, orderIndex = 0, mistakes = 0;
+let dish = null, step = 0, phase = "idle"; // idle | ingredients | cooking | done
+let patience = 100, patienceTimer = null, cookTimer = null, doneness = 0, heat = 2;
+let hints = true, started = false;
+let best = Number(localStorage.getItem("ranna-best") || 0);
+$("best").textContent = "₹" + best;
+
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function initials(name){ return name.split(/[\s-]+/).map(w=>w[0]).join("").slice(0,2).toUpperCase(); }
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+let audioCtx=null;
+function beep(freq,dur=0.09,type="sine",gain=0.05){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.value=gain;
+    o.connect(g).connect(audioCtx.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+
+function availableDishes(){ return DISHES.filter(d => served >= d.unlock); }
+
+function renderMenu(){
+  $("menuList").innerHTML = DISHES.map(d=>{
+    const locked = served < d.unlock;
+    return `<div class="menu-item${locked?" locked":""}"><b>${locked?"🔒 ":''}${d.name}</b><span>${locked?`Serve ${d.unlock} to unlock`:`${d.bn} · ₹${d.price}`}</span></div>`;
+  }).join("");
+}
+
+function newOrder(){
+  clearInterval(patienceTimer); clearInterval(cookTimer);
+  const pool = availableDishes();
+  // first two orders are the easy starter dishes, in order, for learning
+  dish = orderIndex < 2 ? DISHES[orderIndex] : pool[Math.floor(Math.random()*pool.length)];
+  const [cname, ccolor] = CUSTOMERS[Math.floor(Math.random()*CUSTOMERS.length)];
+  step = 0; mistakes = 0; doneness = 0; heat = 2; phase = "ingredients"; patience = 100;
+
+  $("avatar").textContent = cname[0]; $("avatar").style.background = ccolor;
+  $("customerName").textContent = cname;
+  $("orderNo").textContent = `Order ${orderIndex+1} of ${ORDERS_PER_DAY}`;
+  $("dishName").textContent = dish.name;
+  $("dishBn").textContent = dish.bn;
+  $("dishPrice").textContent = "₹" + dish.price;
+  $("food").style.background = "#e8d9b8";
+  $("inPan").innerHTML = "";
+  $("steam").classList.remove("on");
+  $("cookbox").hidden = true;
+  $("serveBtn").hidden = true;
+  $("ingredients").hidden = false;
+  $("trayTitle").textContent = "Ingredients";
+  document.querySelectorAll(".heat button").forEach(b=>b.classList.toggle("active", b.dataset.heat==="2"));
+  setFlames(1);
+  renderTray(); renderDots(); updateStepText(); renderMenu();
+  updatePatience();
+
+  const seconds = Math.max(34, 52 - orderIndex*2);
+  patienceTimer = setInterval(()=>{
+    if(phase==="done") return;
+    patience -= 100/(seconds*4);
+    updatePatience();
+    if(patience<=0){ customerLeaves(); }
+  },250);
+}
+function updatePatience(){
+  const bar=$("patienceBar");
+  bar.style.width = Math.max(0,patience)+"%";
+  bar.classList.toggle("low", patience<30);
+}
+function setFlames(level){
+  document.querySelectorAll("#flames i").forEach((f,i)=>{ f.style.opacity = i < level+2 ? "1" : ".22"; });
+}
+function renderDots(){
+  $("dots").innerHTML = dish.steps.map((_,i)=>
+    `<i class="${i<step?"done":i===step&&phase==="ingredients"?"now":""}"></i>`).join("");
+}
+function updateStepText(){
+  if(phase==="ingredients"){
+    const next = dish.steps[step][0];
+    $("stepText").textContent = hints && orderIndex<3 ? `Next: add ${next}` : `Step ${step+1} of ${dish.steps.length} — what goes in?`;
+  } else if(phase==="cooking"){
+    $("stepText").textContent = "Control the heat. Serve in the green zone.";
+  }
+}
+function renderTray(){
+  const items = shuffle(dish.steps.map((s,i)=>({name:s[0],color:s[1],i})));
+  $("ingredients").innerHTML = items.map(it=>
+    `<button type="button" class="ing" data-i="${it.i}"><span class="chip" style="background:${it.color}">${initials(it.name)}</span>${it.name}</button>`).join("");
+  document.querySelectorAll(".ing").forEach(btn=>btn.addEventListener("click",()=>tapIngredient(btn)));
+  markHint();
+}
+function markHint(){
+  document.querySelectorAll(".ing").forEach(b=>{
+    b.classList.toggle("hint", hints && orderIndex<3 && phase==="ingredients" && Number(b.dataset.i)===step);
+  });
+}
+function tapIngredient(btn){
+  if(phase!=="ingredients" || btn.classList.contains("used")) return;
+  const i = Number(btn.dataset.i);
+  if(i===step){
+    btn.classList.add("used"); btn.classList.remove("hint");
+    const [name,color] = dish.steps[step];
+    const chip=document.createElement("span");
+    chip.textContent=initials(name); chip.style.background=color; chip.title=name;
+    $("inPan").appendChild(chip);
+    step++; beep(520+step*60);
+    $("food").style.background = dish.color;
+    if(step>=dish.steps.length){ startCooking(); }
+    else { renderDots(); updateStepText(); markHint(); }
+  } else {
+    mistakes++; patience=Math.max(0,patience-4); updatePatience();
+    btn.classList.add("wrong"); setTimeout(()=>btn.classList.remove("wrong"),380);
+    beep(180,0.12,"square",0.04);
+    toast("Not yet — wrong step");
+  }
+}
+function startCooking(){
+  phase="cooking"; renderDots(); updateStepText();
+  $("trayTitle").textContent = "Cooking";
+  $("ingredients").hidden = true;
+  $("cookbox").hidden = false;
+  $("serveBtn").hidden = false;
+  $("steam").classList.add("on");
+  setFlames(heat);
+  toast("All in. Now cook it right.");
+  cookTimer=setInterval(()=>{
+    doneness += [0,0.55,1.05,1.9][heat];
+    if(doneness>=100){ doneness=100; serve(true); return; }
+    $("doneBar").style.width = doneness+"%";
+    $("cookState").textContent =
+      doneness<45 ? "Cooking…" : doneness<62 ? "Almost…" :
+      doneness<=86 ? "Perfect zone" : "Too much heat!";
+  },90);
+}
+document.querySelectorAll(".heat button").forEach(b=>b.addEventListener("click",()=>{
+  heat=Number(b.dataset.heat);
+  document.querySelectorAll(".heat button").forEach(x=>x.classList.toggle("active",x===b));
+  if(phase==="cooking") setFlames(heat);
+  beep(300+heat*90,0.06);
+}));
+$("hintBtn").addEventListener("click",()=>{
+  hints=!hints;
+  $("hintBtn").textContent = hints?"Hints on":"Hints off";
+  $("hintBtn").setAttribute("aria-pressed",String(hints));
+  markHint(); if(dish) updateStepText();
+});
+$("serveBtn").addEventListener("click",()=>serve(false));
+
+function serve(burnt){
+  if(phase!=="cooking") return;
+  phase="done"; clearInterval(cookTimer); clearInterval(patienceTimer);
+  $("doneBar").style.width = doneness+"%";
+  let quality, stars;
+  if(burnt || doneness>94){ quality=0.25; stars=1; }
+  else if(doneness>=62 && doneness<=86){ quality=1; stars=3; }
+  else if(doneness>=45 && doneness<62){ quality=0.7; stars=2; }
+  else if(doneness>86){ quality=0.65; stars=2; }
+  else { quality=0.45; stars=1; }
+  if(mistakes>=3 && stars>1) stars--;
+  const tip = Math.round(dish.price*0.25*(patience/100)*quality);
+  const earned = Math.round(dish.price*quality) + tip - mistakes*5;
+  const pay = Math.max(10, earned);
+  coins += pay; served++;
+  $("coins").textContent=coins; $("served").textContent=served;
+  beep(stars===3?880:560,0.16); if(stars===3) setTimeout(()=>beep(1174,0.18),130);
+  const label = burnt?"Burnt!":stars===3?"Perfect!":stars===2?"Good":"Underdone";
+  toast(`${"★".repeat(stars)}${"☆".repeat(3-stars)} ${label} ${dish.name} · +₹${pay}`);
+  $("stepText").textContent = `${label} Served ${dish.name}.`;
+  next();
+}
+function customerLeaves(){
+  if(phase==="done") return;
+  phase="done"; clearInterval(patienceTimer); clearInterval(cookTimer);
+  beep(220,0.2,"square",0.04);
+  toast("Customer left — too slow");
+  $("stepText").textContent = "Customer left. Next order…";
+  next();
+}
+function next(){
+  orderIndex++;
+  renderMenu();
+  setTimeout(()=>{ orderIndex>=ORDERS_PER_DAY ? endDay() : newOrder(); }, 1500);
+}
+function endDay(){
+  phase="done";
+  if(coins>best){ best=coins; localStorage.setItem("ranna-best",String(best)); $("best").textContent="₹"+best; }
+  showSheet("Day complete",
+    served>=7 ? "Bhalo ranna! The stall is famous tonight." :
+    served>=4 ? "Good day at the stall. Come back tomorrow." :
+                "Slow day. Faster steps, watch the green zone.",
+    [["₹"+coins,"Earned"],[""+served,"Served"],["₹"+best,"Best day"]],
+    "Next day");
+}
+function showSheet(title,text,stats,btn){
+  $("sheetTitle").textContent=title;
+  $("sheetText").textContent=text;
+  $("sheetStats").innerHTML=(stats||[]).map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+  $("sheetBtn").textContent=btn;
+  $("overlay").hidden=false;
+}
+$("sheetBtn").addEventListener("click",()=>{
+  $("overlay").hidden=true;
+  coins=0; served=0; orderIndex=0;
+  $("coins").textContent=0; $("served").textContent=0;
+  started=true; newOrder();
+});
+
+/* first screen: menu preview behind a start sheet */
+dish = DISHES[0]; step=0;
+$("dishBn").textContent = dish.bn;
+renderMenu(); renderDots();
+showSheet("Ranna",
+  "Bengali night-market kitchen. Add each dish's ingredients in the right order, control the heat, and serve in the green zone before patience runs out. Hints guide your first three orders.",
+  [["6","Dishes"],["8","Orders a day"],["★","Earn tips"]],
+  "Start cooking");
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
