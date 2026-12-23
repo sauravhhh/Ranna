@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ranna — Bengali Kitchen</title>
+<meta name="description" content="Ranna is a Bengali cooking game. Serve Luchi Alur Dom, Shorshe Ilish, Kosha Mangsho, Chingri Malai Curry and more, step by step, at the right heat.">
+<meta name="theme-color" content="#173f2c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="phone">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M8 22h32c0 9-6 15-16 15S8 31 8 22Z" fill="#f4b942"/><path d="M5 22h38" stroke="#173f2c" stroke-width="3" stroke-linecap="round"/><path d="M17 15c-2-3 2-4 0-7M25 15c-2-3 2-4 0-7M33 15c-2-3 2-4 0-7" stroke="#c7512c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h1>Ranna</h1>
+        <p>Bengali kitchen</p>
+      </div>
+    </div>
+    <div class="stats">
+      <span class="stat" title="Coins">₹ <b id="coins">0</b></span>
+      <span class="stat" title="Served">✓ <b id="served">0</b></span>
+    </div>
+  </header>
+
+  <section class="customer card" aria-live="polite">
+    <div class="avatar" id="avatar">A</div>
+    <div class="customer-main">
+      <div class="customer-line">
+        <b id="customerName">Ananya</b>
+        <span id="orderNo">Order 1 of 8</span>
+      </div>
+      <div class="order-line">wants <b id="dishName">Luchi Alur Dom</b> <span id="dishBn" class="bn"></span></div>
+      <div class="patience" aria-label="Customer patience"><i id="patienceBar"></i></div>
+    </div>
+    <div class="price" id="dishPrice">₹120</div>
+  </section>
+
+  <section class="stage card">
+    <div class="stall" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="steam" id="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="kadai-wrap">
+      <div class="kadai" id="kadai">
+        <div class="food" id="food"></div>
+        <div class="in-pan" id="inPan"></div>
+      </div>
+      <div class="flames" id="flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <p class="step-text" id="stepText">Add the first ingredient</p>
+    <div class="dots" id="dots" aria-label="Recipe progress"></div>
+
+    <div class="cookbox" id="cookbox" hidden>
+      <div class="cook-label"><span>Doneness</span><b id="cookState">Cooking…</b></div>
+      <div class="doneness"><div class="zone"></div><i id="doneBar"></i></div>
+      <div class="heat" role="group" aria-label="Heat control">
+        <button type="button" data-heat="1">Low</button>
+        <button type="button" data-heat="2" class="active">Medium</button>
+        <button type="button" data-heat="3">High</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tray card">
+    <div class="tray-head">
+      <h2 id="trayTitle">Ingredients</h2>
+      <button type="button" class="hint-btn" id="hintBtn" aria-pressed="true">Hints on</button>
+    </div>
+    <div class="ingredients" id="ingredients"></div>
+    <button type="button" class="serve" id="serveBtn" hidden>Serve</button>
+  </section>
+
+  <section class="menu card">
+    <h2>Menu</h2>
+    <div class="menu-list" id="menuList"></div>
+  </section>
+
+  <footer>Original Bengali cooking game · Best day <b id="best">₹0</b></footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-logo" aria-hidden="true">র</div>
+    <h2 id="sheetTitle">Ranna</h2>
+    <p id="sheetText"></p>
+    <div class="sheet-stats" id="sheetStats"></div>
+    <button type="button" class="primary" id="sheetBtn">Start cooking</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="script.js"></script>
+</body>
+</html>
