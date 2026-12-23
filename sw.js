@@ -1,5 +1,5 @@
-const CACHE="ranna-v2";
-const ASSETS=["./","index.html","style.css","script.js","manifest.json","icon.svg"];
+const CACHE="ranna-v3";
+const ASSETS=["./","index.html","style.css","script.js","manifest.json","icon.svg","ingredients/bay-leaf.webp", "ingredients/brinjal.webp", "ingredients/coconut-milk.webp", "ingredients/curd.webp", "ingredients/earthen-pot.webp", "ingredients/fry-golden.webp", "ingredients/garam-masala.webp", "ingredients/ghee.webp", "ingredients/ginger-garlic.webp", "ingredients/ginger.webp", "ingredients/green-chilli.webp", "ingredients/hot-oil.webp", "ingredients/ilish.webp", "ingredients/jaggery.webp", "ingredients/kashmiri-chilli.webp", "ingredients/luchi.webp", "ingredients/maida-dough.webp", "ingredients/milk.webp", "ingredients/mustard-oil.webp", "ingredients/mustard-paste.webp", "ingredients/mutton.webp", "ingredients/onion.webp", "ingredients/potato.webp", "ingredients/prawns.webp", "ingredients/roll-luchi.webp", "ingredients/salt.webp", "ingredients/slow-cook.webp", "ingredients/steam.webp", "ingredients/sugar.webp", "ingredients/tomato-ginger.webp", "ingredients/turmeric.webp"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
