@@ -26,7 +26,7 @@ const ORDERS_PER_DAY = 8;
 let coins = 0, served = 0, orderIndex = 0, mistakes = 0;
 let dish = null, step = 0, phase = "idle"; // idle | ingredients | cooking | done
 let patience = 100, patienceTimer = null, cookTimer = null, doneness = 0, heat = 2;
-let hints = true, started = false;
+let hints = true, started = false, sound = true;
 let best = Number(localStorage.getItem("ranna-best") || 0);
 $("best").textContent = "₹" + best;
 
@@ -36,6 +36,7 @@ let toastT;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
 let audioCtx=null;
 function beep(freq,dur=0.09,type="sine",gain=0.05){
+  if(!sound) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
     const o=audioCtx.createOscillator(), g=audioCtx.createGain();
@@ -64,11 +65,11 @@ function newOrder(){
 
   $("avatar").textContent = cname[0]; $("avatar").style.background = ccolor;
   $("customerName").textContent = cname;
-  $("orderNo").textContent = `Order ${orderIndex+1} of ${ORDERS_PER_DAY}`;
+  $("orderNo").textContent = `${orderIndex+1}/${ORDERS_PER_DAY}`;
   $("dishName").textContent = dish.name;
   $("dishBn").textContent = dish.bn;
   $("dishPrice").textContent = "₹" + dish.price;
-  $("food").style.background = "#e8d9b8";
+  $("food").style.background = "";
   $("inPan").innerHTML = "";
   $("steam").classList.remove("on");
   $("cookbox").hidden = true;
@@ -166,8 +167,8 @@ document.querySelectorAll(".heat button").forEach(b=>b.addEventListener("click",
 }));
 $("hintBtn").addEventListener("click",()=>{
   hints=!hints;
-  $("hintBtn").textContent = hints?"Hints on":"Hints off";
   $("hintBtn").setAttribute("aria-pressed",String(hints));
+  toast(hints?"Hints on":"Hints off");
   markHint(); if(dish) updateStepText();
 });
 $("serveBtn").addEventListener("click",()=>serve(false));
@@ -221,7 +222,7 @@ function showSheet(title,text,stats,btn){
   $("sheetTitle").textContent=title;
   $("sheetText").textContent=text;
   $("sheetStats").innerHTML=(stats||[]).map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
-  $("sheetBtn").textContent=btn;
+  $("sheetBtn").innerHTML=btn+' <kbd>Space</kbd>';
   $("overlay").hidden=false;
 }
 $("sheetBtn").addEventListener("click",()=>{
@@ -229,6 +230,28 @@ $("sheetBtn").addEventListener("click",()=>{
   coins=0; served=0; orderIndex=0;
   $("coins").textContent=0; $("served").textContent=0;
   started=true; newOrder();
+});
+
+
+/* scene UI: recipe book, sound, space key */
+function toggleMenu(force){
+  const p=$("menuPanel");
+  p.hidden = force!==undefined ? !force : !p.hidden;
+  if(!p.hidden) renderMenu();
+}
+$("bookBtn").addEventListener("click",()=>toggleMenu());
+$("menuBtn").addEventListener("click",()=>toggleMenu());
+$("menuClose").addEventListener("click",()=>toggleMenu(false));
+$("soundBtn").addEventListener("click",()=>{
+  sound=!sound;
+  $("soundBtn").setAttribute("aria-pressed",String(sound));
+  toast(sound?"Sound on":"Sound off");
+  if(sound) beep(660,0.08);
+});
+document.addEventListener("keydown",e=>{
+  if(e.code!=="Space" || e.repeat) return;
+  if(!$("overlay").hidden){ e.preventDefault(); $("sheetBtn").click(); }
+  else if(phase==="cooking"){ e.preventDefault(); serve(false); }
 });
 
 /* first screen: menu preview behind a start sheet */
