@@ -111,16 +111,102 @@ button:focus-visible{outline:3px solid rgba(247,185,85,.8);outline-offset:2px}
 }
 .kadai::before,.kadai::after{content:"";position:absolute;top:46%;width:52px;height:22px;border:9px solid #241d18;border-radius:50%}
 .kadai::before{left:-8px}.kadai::after{right:-8px}
-.food{
-  position:absolute;left:29%;right:29%;top:36%;height:40%;border-radius:50%;
-  background:radial-gradient(60% 80% at 45% 40%,#f2d492,#d99a3d 70%,#a86a24);
-  box-shadow:inset 0 8px 18px rgba(90,45,5,.45),0 4px 14px rgba(0,0,0,.35);
-  transition:background .4s;opacity:.92;
+/* inner wall of the kadai: dark elliptical rim the food sits inside */
+.rim{
+  position:absolute;left:17%;right:17%;top:19%;height:58%;border-radius:50%;z-index:1;
+  background:
+    radial-gradient(88% 92% at 50% 46%,transparent 58%,rgba(0,0,0,.55) 82%,rgba(255,226,190,.16) 96%,transparent 100%),
+    radial-gradient(70% 60% at 32% 22%,rgba(255,236,205,.20),transparent 55%);
+  box-shadow:inset 0 14px 26px rgba(0,0,0,.8),inset 0 -8px 18px rgba(255,214,170,.10);
 }
-.in-pan{position:absolute;inset:24% 26% auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.in-pan img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,246,232,.9);box-shadow:0 5px 12px rgba(0,0,0,.5);animation:pop .3s ease}
-@keyframes pop{from{transform:scale(.4);opacity:0}}
-.khunti{position:absolute;right:6%;top:34%;width:46%;height:10px;transform:rotate(-24deg);transform-origin:right center}
+/* sauce / oil surface, seen in perspective */
+.food{
+  position:absolute;left:21%;right:21%;top:27%;height:47%;border-radius:50%;z-index:2;
+  background:
+    radial-gradient(46% 38% at 36% 30%,rgba(255,246,220,.55),transparent 62%),
+    radial-gradient(70% 85% at 48% 42%,#f2d492,var(--sauce,#d99a3d) 68%,#8f5518);
+  box-shadow:
+    inset 0 10px 22px rgba(90,45,5,.55),
+    inset 0 -14px 24px rgba(70,32,2,.55),
+    inset 14px 0 26px rgba(90,45,5,.35),
+    inset -14px 0 26px rgba(90,45,5,.35),
+    0 6px 16px rgba(0,0,0,.4);
+  transition:background .4s;opacity:.96;transform:rotateX(8deg);
+}
+.kadai.cooking .food{animation:simmer 1.15s ease-in-out infinite}
+@keyframes simmer{0%,100%{transform:rotateX(8deg) scale(1)}50%{transform:rotateX(8deg) scale(1.012)}}
+/* oil bubbles rising through the sauce */
+.bubbles{position:absolute;left:23%;right:23%;top:30%;height:42%;border-radius:50%;z-index:3;overflow:hidden;opacity:0;transition:opacity .5s;pointer-events:none}
+.kadai.has-food .bubbles{opacity:.55}
+.kadai.cooking .bubbles{opacity:1}
+.bubbles i{
+  position:absolute;bottom:-6px;border-radius:50%;
+  background:radial-gradient(35% 35% at 35% 30%,rgba(255,255,244,.95),rgba(255,214,140,.35) 55%,rgba(160,90,20,.15));
+  box-shadow:inset 0 -1px 2px rgba(120,60,5,.5),0 0 4px rgba(255,220,160,.35);
+  animation:bubble-rise linear infinite;
+}
+@keyframes bubble-rise{
+  0%{transform:translateY(0) scale(.55);opacity:0}
+  18%{opacity:.95}
+  78%{opacity:.9}
+  100%{transform:translateY(calc(var(--rise,52px) * -1)) scale(1.25);opacity:0}
+}
+/* 3D ingredient pile: perspective stage, pieces piled front-over-back */
+.in-pan{position:absolute;inset:0;z-index:4;perspective:520px;pointer-events:none}
+.piece{
+  position:absolute;left:var(--x);top:var(--y);width:var(--s);height:calc(var(--s) * .82);
+  margin:0;z-index:var(--z);transform-style:preserve-3d;
+  animation:drop-in .62s cubic-bezier(.22,1.35,.36,1) both;
+}
+.piece .shadow{
+  position:absolute;left:8%;right:8%;bottom:-7%;height:20%;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(20,8,0,.62),transparent 72%);
+  filter:blur(2.5px);transform:rotateX(62deg);
+}
+.piece img{
+  position:relative;width:100%;height:100%;display:block;object-fit:cover;
+  border-radius:56% 44% 52% 48%/62% 58% 42% 38%;
+  transform:rotate(var(--r)) rotateX(var(--tilt));
+  box-shadow:
+    inset 0 -14px 22px rgba(60,26,0,.55),
+    inset 0 10px 18px rgba(255,244,220,.35),
+    inset -10px 0 18px rgba(60,26,0,.30),
+    0 12px 18px rgba(0,0,0,.45);
+  filter:saturate(1.08) contrast(1.04) drop-shadow(0 5px 5px rgba(0,0,0,.35));
+}
+.piece::after{ /* wet oil gloss on top of each piece */
+  content:"";position:absolute;left:14%;top:6%;width:52%;height:34%;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(255,250,235,.55),transparent 72%);
+  transform:rotate(-14deg);pointer-events:none;
+}
+.kadai.cooking .piece{animation:drop-in .62s cubic-bezier(.22,1.35,.36,1) both,bob 1.6s ease-in-out .65s infinite}
+@keyframes drop-in{
+  0%{transform:translateY(-118px) scale(1.22) rotate(-7deg);opacity:0}
+  55%{opacity:1}
+  72%{transform:translateY(5px) scale(.96,1.02) rotate(2deg)}
+  86%{transform:translateY(-4px) scale(1.015)}
+  100%{transform:translateY(0) scale(1) rotate(0)}
+}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -3.5px}}
+/* splash ring where a piece lands in the oil */
+.splash-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.splash{
+  position:absolute;width:74px;height:26px;margin:-13px 0 0 -37px;border-radius:50%;
+  border:3px solid rgba(255,226,170,.85);
+  box-shadow:0 0 0 2px rgba(255,190,100,.35),inset 0 0 12px rgba(255,214,140,.5);
+  animation:splash-out .55s ease-out both;
+}
+@keyframes splash-out{from{transform:scale(.35);opacity:1}to{transform:scale(1.55);opacity:0}}
+/* front wall of the kadai overlapping the pile = depth */
+.kadai-front{
+  position:absolute;left:2%;right:2%;bottom:-2%;height:42%;z-index:6;border-radius:50%;
+  background:
+    radial-gradient(42% 60% at 30% 8%,rgba(255,236,205,.20),transparent 58%),
+    linear-gradient(180deg,transparent 48%,rgba(24,17,12,.82) 72%,#0a0705 100%);
+  box-shadow:inset 0 12px 20px rgba(255,226,190,.10);
+  pointer-events:none;
+}
+.khunti{position:absolute;right:6%;top:34%;width:46%;height:10px;transform:rotate(-24deg);transform-origin:right center;z-index:7;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45))}
 .khunti::before{content:"";position:absolute;left:0;top:-13px;width:64px;height:36px;border-radius:50% 50% 50% 50%/70% 70% 40% 40%;background:linear-gradient(180deg,#cfc8bd,#8d8578);box-shadow:inset 0 -6px 10px rgba(0,0,0,.3)}
 .khunti i{position:absolute;left:52px;right:0;top:0;height:9px;border-radius:99px;background:linear-gradient(180deg,#e8e2d6,#a89e8e)}
 .burner{
@@ -132,11 +218,13 @@ button:focus-visible{outline:3px solid rgba(247,185,85,.8);outline-offset:2px}
 .flames i{width:13px;height:20px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(50% 60% at 50% 70%,#bcd6ff,#3b6fe0 60%,transparent 78%);opacity:.25;transform-origin:50% 100%;animation:flick .5s ease-in-out infinite alternate}
 .flames i:nth-child(odd){animation-delay:.14s}
 @keyframes flick{from{transform:scaleY(.8)}to{transform:scaleY(1.15)}}
-.steam{position:absolute;left:50%;top:-64px;transform:translateX(-50%);display:flex;gap:30px;opacity:0;transition:opacity .4s;z-index:2}
-.steam.on{opacity:.8}
-.steam i{width:9px;height:56px;border-radius:99px;background:linear-gradient(180deg,transparent,rgba(255,246,232,.85));filter:blur(2px);animation:rise 1.7s ease-in-out infinite}
-.steam i:nth-child(2){animation-delay:.4s}.steam i:nth-child(3){animation-delay:.8s}
-@keyframes rise{0%{transform:translateY(10px) scaleY(.7);opacity:0}45%{opacity:1}100%{transform:translateY(-14px) scaleY(1.15);opacity:0}}
+.steam{position:absolute;left:50%;top:-86px;transform:translateX(-50%);display:flex;gap:26px;opacity:0;transition:opacity .5s;z-index:8;pointer-events:none}
+.steam.soft{opacity:.38}
+.steam.on{opacity:.92}
+.steam i{width:13px;height:82px;border-radius:99px;background:linear-gradient(180deg,transparent,rgba(255,248,238,.9) 55%,rgba(255,248,238,.25));filter:blur(4px);animation:rise 2.1s ease-in-out infinite}
+.steam i:nth-child(2){animation-delay:.35s;height:96px}.steam i:nth-child(3){animation-delay:.7s}
+.steam i:nth-child(4){animation-delay:1.05s;height:90px}.steam i:nth-child(5){animation-delay:1.4s}
+@keyframes rise{0%{transform:translateY(16px) translateX(0) scaleY(.65) skewX(0deg);opacity:0}40%{opacity:1}70%{transform:translateY(-8px) translateX(5px) scaleY(1.05) skewX(-4deg)}100%{transform:translateY(-26px) translateX(-4px) scaleY(1.25) skewX(4deg);opacity:0}}
 .tray-side{position:absolute;left:-34px;top:64%;width:104px;height:86px;border-radius:10px;background:linear-gradient(180deg,#9b8f7d,#5c5044);box-shadow:0 14px 22px rgba(0,0,0,.45);overflow:hidden}
 .tray-side .greens{position:absolute;inset:8px 8px auto;height:34px;border-radius:8px;background:repeating-linear-gradient(115deg,#3f7d3a 0 7px,#5da653 7px 13px,#2c5c2a 13px 19px)}
 .tray-side .g2{top:46px;background:repeating-linear-gradient(100deg,#e8ddc2 0 6px,#c9b48a 6px 11px)}
