@@ -27,6 +27,70 @@ let coins = 0, served = 0, orderIndex = 0, mistakes = 0;
 let dish = null, step = 0, phase = "idle"; // idle | ingredients | cooking | done
 let patience = 100, patienceTimer = null, cookTimer = null, doneness = 0, heat = 2;
 let hints = true, started = false, sound = true;
+let pieceCount = 0;
+/* Only real cooking ingredients sit in the kadai pile.
+   Finished items / actions (rolled luchi-puri, fry golden, steam, earthen
+   pot, slow cook, set slowly) never appear as floating pieces, and liquids
+   (oil, milk, ghee) show as sauce sheen + bubbles instead of a photo. */
+const NO_PIECE = new Set(["roll-luchi","luchi","fry-golden","steam","earthen-pot","slow-cook"]);
+const LIQUID = new Set(["hot-oil","mustard-oil","milk","coconut-milk","ghee"]);
+const POWDER = new Set(["turmeric","salt","garam-masala","sugar","kashmiri-chilli","mustard-paste","ginger-garlic","curd","jaggery"]);
+/* pile slots: centre first, then sides, back row smaller/higher, front biggest */
+const SLOTS = [
+  {x:40,y:33,s:100,r:-6,tilt:15},{x:24,y:40,s:90,r:9,tilt:19},
+  {x:57,y:41,s:92,r:-11,tilt:17},{x:30,y:21,s:76,r:5,tilt:10},
+  {x:52,y:20,s:78,r:-4,tilt:12},{x:39,y:50,s:106,r:3,tilt:21},
+];
+function makeBubbles(){
+  const box=$("bubbles"); if(!box || box.childElementCount) return;
+  for(let i=0;i<24;i++){
+    const b=document.createElement("i");
+    const size=6+Math.random()*11;
+    b.style.width=b.style.height=size.toFixed(1)+"px";
+    b.style.left=(4+Math.random()*90)+"%";
+    b.style.setProperty("--rise",(34+Math.random()*46).toFixed(0)+"px");
+    b.style.animationDuration=(1.1+Math.random()*1.5).toFixed(2)+"s";
+    b.style.animationDelay=(-Math.random()*2.4).toFixed(2)+"s";
+    box.appendChild(b);
+  }
+}
+function splashAt(slot,scale=1){
+  const sp=document.createElement("div");
+  sp.className="splash";
+  sp.style.left=`calc(${slot.x}% + ${slot.s/2}px)`;
+  sp.style.top=`calc(${slot.y}% + ${slot.s*0.42}px)`;
+  sp.style.width=(74*scale)+"px"; sp.style.marginLeft=(-37*scale)+"px";
+  $("splashLayer").appendChild(sp);
+  setTimeout(()=>sp.remove(),600);
+}
+function addToKadai(name,img){
+  const kadai=$("kadai");
+  kadai.classList.add("has-food");
+  $("steam").classList.add("soft");
+  if(NO_PIECE.has(img)){ /* action/finished step: effect only, no piece */
+    if(img==="steam") $("steam").classList.add("on");
+    splashAt(SLOTS[0],1.25);
+    return;
+  }
+  if(LIQUID.has(img)){ /* oil/milk/ghee: sheen + bubbles, no floating photo */
+    splashAt(SLOTS[0],1.5); splashAt(SLOTS[1],1.1);
+    return;
+  }
+  const slot=SLOTS[Math.min(pieceCount,SLOTS.length-1)];
+  const size=POWDER.has(img)?Math.round(slot.s*0.62):slot.s;
+  const fig=document.createElement("figure");
+  fig.className="piece";
+  fig.style.setProperty("--x",slot.x+"%");
+  fig.style.setProperty("--y",(slot.y+(POWDER.has(img)?7:0))+"%");
+  fig.style.setProperty("--s",size+"px");
+  fig.style.setProperty("--r",slot.r+"deg");
+  fig.style.setProperty("--tilt",slot.tilt+"deg");
+  fig.style.setProperty("--z",String(10+Math.round(slot.y)));
+  fig.innerHTML=`<span class="shadow"></span><img src="ingredients/${img}.webp" alt="${name}" title="${name}">`;
+  $("inPan").appendChild(fig);
+  pieceCount++;
+  setTimeout(()=>splashAt(slot,POWDER.has(img)?0.7:1),430);
+}
 let best = Number(localStorage.getItem("ranna-best") || 0);
 $("best").textContent = "₹" + best;
 
@@ -69,9 +133,13 @@ function newOrder(){
   $("dishName").textContent = dish.name;
   $("dishBn").textContent = dish.bn;
   $("dishPrice").textContent = "₹" + dish.price;
-  $("food").style.background = "";
+  $("food").style.removeProperty("--sauce");
   $("inPan").innerHTML = "";
-  $("steam").classList.remove("on");
+  $("splashLayer").innerHTML = "";
+  pieceCount = 0;
+  makeBubbles();
+  $("kadai").classList.remove("has-food","cooking");
+  $("steam").classList.remove("on","soft");
   $("cookbox").hidden = true;
   $("serveBtn").hidden = true;
   $("ingredients").hidden = false;
@@ -128,11 +196,9 @@ function tapIngredient(btn){
   if(i===step){
     btn.classList.add("used"); btn.classList.remove("hint");
     const [name,color,img] = dish.steps[step];
-    const pic=document.createElement("img");
-    pic.src=`ingredients/${img}.webp`; pic.alt=name; pic.title=name;
-    $("inPan").appendChild(pic);
+    addToKadai(name,img);
     step++; beep(520+step*60);
-    $("food").style.background = dish.color;
+    $("food").style.setProperty("--sauce",dish.color);
     if(step>=dish.steps.length){ startCooking(); }
     else { renderDots(); updateStepText(); markHint(); }
   } else {
@@ -148,6 +214,8 @@ function startCooking(){
   $("ingredients").hidden = true;
   $("cookbox").hidden = false;
   $("serveBtn").hidden = false;
+  $("kadai").classList.add("cooking");
+  $("steam").classList.remove("soft");
   $("steam").classList.add("on");
   setFlames(heat);
   toast("All in. Now cook it right.");
