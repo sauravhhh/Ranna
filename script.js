@@ -38,64 +38,103 @@ let pieceCount = 0;
    Finished items / actions (rolled luchi-puri, fry golden, steam, earthen
    pot, slow cook, set slowly) never appear as floating pieces, and liquids
    (oil, milk, ghee) show as sauce sheen + bubbles instead of a photo. */
-const NO_PIECE = new Set(["roll-luchi","luchi","fry-golden","steam","earthen-pot","slow-cook"]);
+const NO_PIECE = new Set(["maida-dough","roll-luchi","luchi","fry-golden","steam","earthen-pot","slow-cook"]);
 const LIQUID = new Set(["hot-oil","mustard-oil","milk","coconut-milk","ghee","soy-sauce"]);
 const POWDER = new Set(["turmeric","salt","garam-masala","sugar","kashmiri-chilli","mustard-paste","ginger-garlic","curd","jaggery","beaten-egg","coriander","spring-onion"]);
-/* pile slots: centre first, then sides, back row smaller/higher, front biggest */
-const SLOTS = [
-  {x:40,y:33,s:100,r:-6,tilt:15},{x:24,y:40,s:90,r:9,tilt:19},
-  {x:57,y:41,s:92,r:-11,tilt:17},{x:30,y:21,s:76,r:5,tilt:10},
-  {x:52,y:20,s:78,r:-4,tilt:12},{x:39,y:50,s:106,r:3,tilt:21},
-];
+/* ---- 3D pile: each ingredient lands as MANY small cutout pieces ----
+   Pieces are tight centre crops of the ingredient photo (no bowl, no rim),
+   clipped to irregular chunk shapes, scattered over the sauce ellipse in
+   depth layers: back pieces smaller/darker/higher, front pieces bigger,
+   brighter and lower, overlapping each other like a real pile. */
+const LEAFY = new Set(["coriander","spring-onion","bay-leaf","cabbage"]);
 function makeBubbles(){
   const box=$("bubbles"); if(!box || box.childElementCount) return;
-  for(let i=0;i<24;i++){
+  for(let i=0;i<30;i++){
     const b=document.createElement("i");
-    const size=6+Math.random()*11;
+    const size=5+Math.random()*12;
     b.style.width=b.style.height=size.toFixed(1)+"px";
-    b.style.left=(4+Math.random()*90)+"%";
-    b.style.setProperty("--rise",(34+Math.random()*46).toFixed(0)+"px");
-    b.style.animationDuration=(1.1+Math.random()*1.5).toFixed(2)+"s";
+    b.style.left=(3+Math.random()*92)+"%";
+    b.style.setProperty("--rise",(36+Math.random()*50).toFixed(0)+"px");
+    b.style.animationDuration=(0.9+Math.random()*1.4).toFixed(2)+"s";
     b.style.animationDelay=(-Math.random()*2.4).toFixed(2)+"s";
     box.appendChild(b);
   }
 }
-function splashAt(slot,scale=1){
+function seeded(seed){ let t=seed; return ()=>{ t=(t*1103515245+12345)%2147483648; return t/2147483648; }; }
+function seedOf(str){ let h=7; for(const c of str) h=(h*31+c.charCodeAt(0))%100000; return h; }
+function splashAt(x,y,scale=1){
   const sp=document.createElement("div");
   sp.className="splash";
-  sp.style.left=`calc(${slot.x}% + ${slot.s/2}px)`;
-  sp.style.top=`calc(${slot.y}% + ${slot.s*0.42}px)`;
-  sp.style.width=(74*scale)+"px"; sp.style.marginLeft=(-37*scale)+"px";
+  sp.style.left=x+"%"; sp.style.top=y+"%";
+  sp.style.width=(64*scale)+"px"; sp.style.height=(22*scale)+"px";
+  sp.style.margin=(-11*scale)+"px 0 0 "+(-32*scale)+"px";
   $("splashLayer").appendChild(sp);
-  setTimeout(()=>sp.remove(),600);
+  setTimeout(()=>sp.remove(),620);
 }
-function addToKadai(name,img){
+function sauceBlob(color,x,y,w,delay){
+  const b=document.createElement("div");
+  b.className="sauce-blob";
+  b.style.left=x+"%"; b.style.top=y+"%";
+  b.style.width=w+"px"; b.style.height=(w*0.42)+"px";
+  b.style.background=`radial-gradient(50% 50% at 42% 34%, ${color}ee, ${color}99 58%, ${color}00 78%)`;
+  b.style.animationDelay=delay+"ms";
+  b.style.zIndex=String(4+Math.round(y/6));
+  $("inPan").appendChild(b);
+}
+function addToKadai(name,img,color){
   const kadai=$("kadai");
   kadai.classList.add("has-food");
   $("steam").classList.add("soft");
+  const rnd=seeded(seedOf(img)+pieceCount*977);
   if(NO_PIECE.has(img)){ /* action/finished step: effect only, no piece */
     if(img==="steam") $("steam").classList.add("on");
-    splashAt(SLOTS[0],1.25);
+    splashAt(50,46,1.5);
     return;
   }
-  if(LIQUID.has(img)){ /* oil/milk/ghee: sheen + bubbles, no floating photo */
-    splashAt(SLOTS[0],1.5); splashAt(SLOTS[1],1.1);
+  if(LIQUID.has(img)){ /* oil/milk/ghee: glossy pool spreading over the pile */
+    sauceBlob(color||"#e9a13b",50,48,240,0);
+    sauceBlob("#fff3d6",44,42,130,90);
+    splashAt(50,47,1.8); splashAt(38,52,1.1); splashAt(62,52,1.1);
     return;
   }
-  const slot=SLOTS[Math.min(pieceCount,SLOTS.length-1)];
-  const size=POWDER.has(img)?Math.round(slot.s*0.62):slot.s;
-  const fig=document.createElement("figure");
-  fig.className="piece";
-  fig.style.setProperty("--x",slot.x+"%");
-  fig.style.setProperty("--y",(slot.y+(POWDER.has(img)?7:0))+"%");
-  fig.style.setProperty("--s",size+"px");
-  fig.style.setProperty("--r",slot.r+"deg");
-  fig.style.setProperty("--tilt",slot.tilt+"deg");
-  fig.style.setProperty("--z",String(10+Math.round(slot.y)));
-  fig.innerHTML=`<span class="shadow"></span><img src="ingredients/${img}.webp" alt="${name}" title="${name}">`;
-  $("inPan").appendChild(fig);
+  const powder=POWDER.has(img), leafy=LEAFY.has(img);
+  const count = powder?18 : leafy?13 : img==="noodles"?11 : 14;
+  /* sauce mound under this ingredient, tinted by it, before pieces land */
+  sauceBlob(color||dish.color, 50+(rnd()*14-7), 47+(rnd()*10-5), powder?150:205, 0);
+  for(let i=0;i<count;i++){
+    /* scatter inside the sauce ellipse; depth from vertical position */
+    const ang=rnd()*Math.PI*2, rad=Math.sqrt(rnd());
+    const x=50+Math.cos(ang)*rad*23.5;
+    const y=47+Math.sin(ang)*rad*15;
+    const depth=(y-30)/34;                    /* 0 back .. 1 front */
+    const base = powder?16+rnd()*14 : leafy?30+rnd()*20 : 46+rnd()*30;
+    const size = base*(0.62+depth*0.62);      /* perspective scale */
+    const fig=document.createElement("figure");
+    fig.className="piece"+(powder?" speck":"")+(leafy?" leaf":"");
+    fig.style.left=x+"%"; fig.style.top=y+"%";
+    fig.style.width=size+"px"; fig.style.height=(size*(powder?0.8:0.78+rnd()*0.3))+"px";
+    fig.style.zIndex=String(10+Math.round(y));
+    fig.style.animationDelay=(i*46)+"ms";
+    fig.style.setProperty("--fall",(-120-rnd()*70)+"px");
+    fig.style.setProperty("--spin",((rnd()*70-35)).toFixed(0)+"deg");
+    fig.style.setProperty("--bob-d",(1.3+rnd()*0.9).toFixed(2)+"s");
+    fig.style.setProperty("--bob-delay",(0.7+rnd()*0.8).toFixed(2)+"s");
+    /* tight crop of the photo centre: chunk texture, never the bowl */
+    const zoom=powder?460:340+rnd()*190;
+    const bx=30+rnd()*40, by=28+rnd()*44;
+    const bright=(0.82+depth*0.34).toFixed(2);
+    fig.innerHTML=
+      `<span class="shadow"></span>`+
+      `<span class="chunk shape-${i%6}" style="background-image:url('ingredients/${img}.webp');`+
+      `background-size:${zoom.toFixed(0)}%;background-position:${bx.toFixed(0)}% ${by.toFixed(0)}%;`+
+      `transform:rotate(${(rnd()*80-40).toFixed(0)}deg) rotateX(${(8+depth*16).toFixed(0)}deg);`+
+      `filter:brightness(${bright}) saturate(${(0.92+depth*0.25).toFixed(2)}) contrast(1.06)${depth<0.25?" blur(.5px)":""}">`+
+      `<i class="coat"></i><i class="gloss"></i></span>`;
+    fig.title=name;
+    $("inPan").appendChild(fig);
+    if(i%3===0) setTimeout(()=>splashAt(x,y+3,0.55+depth*0.5),430+i*46);
+  }
   pieceCount++;
-  setTimeout(()=>splashAt(slot,POWDER.has(img)?0.7:1),430);
 }
 let best = Number(localStorage.getItem("ranna-best") || 0);
 $("best").textContent = "₹" + best;
@@ -202,7 +241,7 @@ function tapIngredient(btn){
   if(i===step){
     btn.classList.add("used"); btn.classList.remove("hint");
     const [name,color,img] = dish.steps[step];
-    addToKadai(name,img);
+    addToKadai(name,img,color);
     step++; beep(520+step*60);
     $("food").style.setProperty("--sauce",dish.color);
     if(step>=dish.steps.length){ startCooking(); }
