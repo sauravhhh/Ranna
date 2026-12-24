@@ -123,8 +123,11 @@ button:focus-visible{outline:3px solid rgba(247,185,85,.8);outline-offset:2px}
 .food{
   position:absolute;left:21%;right:21%;top:27%;height:47%;border-radius:50%;z-index:2;
   background:
-    radial-gradient(46% 38% at 36% 30%,rgba(255,246,220,.55),transparent 62%),
-    radial-gradient(70% 85% at 48% 42%,#f2d492,var(--sauce,#d99a3d) 68%,#8f5518);
+    radial-gradient(30% 24% at 30% 26%,rgba(255,248,226,.75),transparent 62%),
+    radial-gradient(18% 14% at 68% 34%,rgba(255,240,205,.5),transparent 65%),
+    radial-gradient(22% 16% at 54% 66%,rgba(120,56,8,.45),transparent 68%),
+    radial-gradient(16% 12% at 34% 62%,rgba(120,56,8,.4),transparent 68%),
+    radial-gradient(70% 85% at 48% 42%,color-mix(in srgb,var(--sauce,#d99a3d) 62%,#f2d492),color-mix(in srgb,var(--sauce,#d99a3d) 68%,#7a3c0c) 58%,#63300a 88%,#452005);
   box-shadow:
     inset 0 10px 22px rgba(90,45,5,.55),
     inset 0 -14px 24px rgba(70,32,2,.55),
@@ -151,43 +154,58 @@ button:focus-visible{outline:3px solid rgba(247,185,85,.8);outline-offset:2px}
   78%{opacity:.9}
   100%{transform:translateY(calc(var(--rise,52px) * -1)) scale(1.25);opacity:0}
 }
-/* 3D ingredient pile: perspective stage, pieces piled front-over-back */
-.in-pan{position:absolute;inset:0;z-index:4;perspective:520px;pointer-events:none}
+/* 3D ingredient pile: many small cutout chunks in depth layers.
+   Each chunk is an irregular clipped crop of the photo centre, with a
+   sauce coating, wet gloss and a contact shadow under it. */
+.in-pan{position:absolute;inset:0;z-index:4;perspective:460px;pointer-events:none}
+.sauce-blob{
+  position:absolute;transform:translate(-50%,-50%);border-radius:50%;
+  mix-blend-mode:multiply;opacity:.85;pointer-events:none;
+  animation:blob-in .7s ease-out both;
+}
+@keyframes blob-in{from{transform:translate(-50%,-50%) scale(.3);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:.85}}
 .piece{
-  position:absolute;left:var(--x);top:var(--y);width:var(--s);height:calc(var(--s) * .82);
-  margin:0;z-index:var(--z);transform-style:preserve-3d;
-  animation:drop-in .62s cubic-bezier(.22,1.35,.36,1) both;
+  position:absolute;margin:0;transform:translate(-50%,-78%);
+  transform-style:preserve-3d;pointer-events:none;
+  animation:drop-in .6s cubic-bezier(.22,1.3,.36,1) both;
 }
 .piece .shadow{
-  position:absolute;left:8%;right:8%;bottom:-7%;height:20%;border-radius:50%;
-  background:radial-gradient(50% 50% at 50% 50%,rgba(20,8,0,.62),transparent 72%);
-  filter:blur(2.5px);transform:rotateX(62deg);
+  position:absolute;left:4%;right:4%;bottom:-16%;height:34%;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(24,9,0,.72),rgba(24,9,0,.28) 55%,transparent 74%);
+  filter:blur(2px);transform:rotateX(64deg);
 }
-.piece img{
-  position:relative;width:100%;height:100%;display:block;object-fit:cover;
-  border-radius:56% 44% 52% 48%/62% 58% 42% 38%;
-  transform:rotate(var(--r)) rotateX(var(--tilt));
-  box-shadow:
-    inset 0 -14px 22px rgba(60,26,0,.55),
-    inset 0 10px 18px rgba(255,244,220,.35),
-    inset -10px 0 18px rgba(60,26,0,.30),
-    0 12px 18px rgba(0,0,0,.45);
-  filter:saturate(1.08) contrast(1.04) drop-shadow(0 5px 5px rgba(0,0,0,.35));
+.piece .chunk{
+  position:absolute;inset:0;display:block;background-repeat:no-repeat;
+  box-shadow:inset 0 -9px 13px rgba(56,22,0,.62),inset 0 7px 10px rgba(255,246,224,.38),inset -7px 0 11px rgba(56,22,0,.34);
 }
-.piece::after{ /* wet oil gloss on top of each piece */
-  content:"";position:absolute;left:14%;top:6%;width:52%;height:34%;border-radius:50%;
-  background:radial-gradient(50% 50% at 50% 50%,rgba(255,250,235,.55),transparent 72%);
-  transform:rotate(-14deg);pointer-events:none;
+/* irregular chunk silhouettes, never circles */
+.shape-0{clip-path:polygon(18% 4%,72% 0%,96% 26%,100% 68%,74% 97%,30% 100%,4% 76%,0% 34%)}
+.shape-1{clip-path:polygon(34% 0%,88% 12%,100% 52%,82% 92%,38% 100%,6% 82%,0% 38%,12% 10%)}
+.shape-2{clip-path:polygon(8% 22%,44% 2%,84% 8%,100% 44%,88% 84%,52% 100%,14% 90%,0% 58%)}
+.shape-3{clip-path:polygon(24% 8%,66% 0%,98% 34%,92% 78%,58% 100%,16% 94%,2% 60%,6% 26%)}
+.shape-4{clip-path:polygon(42% 2%,92% 22%,96% 66%,66% 98%,22% 92%,2% 56%,10% 18%)}
+.shape-5{clip-path:polygon(14% 12%,58% 4%,94% 30%,84% 88%,44% 100%,8% 78%,0% 42%)}
+.piece .coat{ /* sauce coating over the lower half: half-submerged look */
+  position:absolute;left:0;right:0;bottom:0;height:58%;display:block;
+  background:linear-gradient(180deg,transparent,rgba(146,72,14,.22) 55%,rgba(96,42,4,.45));
+  mix-blend-mode:multiply;
 }
-.kadai.cooking .piece{animation:drop-in .62s cubic-bezier(.22,1.35,.36,1) both,bob 1.6s ease-in-out .65s infinite}
+.piece .gloss{ /* wet oil highlight on the top face */
+  position:absolute;left:16%;top:5%;width:48%;height:30%;display:block;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(255,252,240,.75),rgba(255,240,205,.18) 60%,transparent 74%);
+  transform:rotate(-16deg);
+}
+.piece.speck .coat{height:40%}
+.piece.leaf .chunk{box-shadow:inset 0 -6px 9px rgba(16,52,14,.6),inset 0 5px 8px rgba(230,255,220,.35)}
+.kadai.cooking .piece .chunk{animation:bob var(--bob-d,1.6s) ease-in-out var(--bob-delay,.8s) infinite alternate}
 @keyframes drop-in{
-  0%{transform:translateY(-118px) scale(1.22) rotate(-7deg);opacity:0}
-  55%{opacity:1}
-  72%{transform:translateY(5px) scale(.96,1.02) rotate(2deg)}
-  86%{transform:translateY(-4px) scale(1.015)}
-  100%{transform:translateY(0) scale(1) rotate(0)}
+  0%{transform:translate(-50%,calc(-78% + var(--fall,-140px))) scale(1.28) rotate(var(--spin,-18deg));opacity:0}
+  45%{opacity:1}
+  72%{transform:translate(-50%,-72%) scale(.94,1.05) rotate(3deg)}
+  86%{transform:translate(-50%,-81%) scale(1.02,.98)}
+  100%{transform:translate(-50%,-78%) scale(1) rotate(0)}
 }
-@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -3.5px}}
+@keyframes bob{from{translate:0 0}to{translate:0 -3px}}
 /* splash ring where a piece lands in the oil */
 .splash-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
 .splash{
@@ -219,9 +237,9 @@ button:focus-visible{outline:3px solid rgba(247,185,85,.8);outline-offset:2px}
 .flames i:nth-child(odd){animation-delay:.14s}
 @keyframes flick{from{transform:scaleY(.8)}to{transform:scaleY(1.15)}}
 .steam{position:absolute;left:50%;top:-86px;transform:translateX(-50%);display:flex;gap:26px;opacity:0;transition:opacity .5s;z-index:8;pointer-events:none}
-.steam.soft{opacity:.38}
+.steam.soft{opacity:.55}
 .steam.on{opacity:.92}
-.steam i{width:13px;height:82px;border-radius:99px;background:linear-gradient(180deg,transparent,rgba(255,248,238,.9) 55%,rgba(255,248,238,.25));filter:blur(4px);animation:rise 2.1s ease-in-out infinite}
+.steam i{width:17px;height:82px;border-radius:99px;background:linear-gradient(180deg,transparent,rgba(255,248,238,.9) 55%,rgba(255,248,238,.25));filter:blur(4px);animation:rise 2.1s ease-in-out infinite}
 .steam i:nth-child(2){animation-delay:.35s;height:96px}.steam i:nth-child(3){animation-delay:.7s}
 .steam i:nth-child(4){animation-delay:1.05s;height:90px}.steam i:nth-child(5){animation-delay:1.4s}
 @keyframes rise{0%{transform:translateY(16px) translateX(0) scaleY(.65) skewX(0deg);opacity:0}40%{opacity:1}70%{transform:translateY(-8px) translateX(5px) scaleY(1.05) skewX(-4deg)}100%{transform:translateY(-26px) translateX(-4px) scaleY(1.25) skewX(4deg);opacity:0}}
