@@ -7,6 +7,12 @@ const DISHES = [
     steps:[["Maida dough","#d9b380","maida-dough"],["Roll luchi","#e6c98f","roll-luchi"],["Hot oil","#f4b942","hot-oil"],["Potato","#c98f4e","potato"],["Tomato-ginger","#c7512c","tomato-ginger"],["Garam masala","#7a4a21","garam-masala"]] },
   { name:"Begun Bhaja", bn:"বেগুন ভাজা", price:80, unlock:0, color:"#8e5aa8",
     steps:[["Brinjal slices","#6d3b8a","brinjal"],["Turmeric","#e9a13b","turmeric"],["Salt","#b9c4bb","salt"],["Mustard oil","#d9a51f","mustard-oil"],["Fry golden","#c7512c","fry-golden"]] },
+  { name:"Ghugni", bn:"ঘুগনি", price:70, unlock:0, color:"#b06a2c",
+    steps:[["White peas","#d9c9a3","white-peas"],["Coconut pieces","#efe6d0","coconut-pieces"],["Onion","#c9a0b4","onion"],["Tomato-ginger","#c7512c","tomato-ginger"],["Garam masala","#7a4a21","garam-masala"],["Coriander","#2e7d46","coriander"]] },
+  { name:"Egg Omelette", bn:"ডিমের অমলেট", price:60, unlock:1, color:"#f0b53f",
+    steps:[["Beaten eggs","#f4b942","beaten-egg"],["Onion","#c9a0b4","onion"],["Green chilli","#2e7d46","green-chilli"],["Tomato","#c7512c","tomato"],["Salt","#b9c4bb","salt"],["Mustard oil","#d9a51f","mustard-oil"]] },
+  { name:"Kolkata Chowmein", bn:"কলকাতা চাউমিন", price:150, unlock:2, color:"#c98a3d",
+    steps:[["Noodles","#e9c46a","noodles"],["Cabbage","#a8c686","cabbage"],["Carrot","#e07830","carrot"],["Capsicum","#2e7d46","capsicum"],["Soy sauce","#3a2415","soy-sauce"],["Spring onion","#4a9a4f","spring-onion"]] },
   { name:"Mishti Doi", bn:"মিষ্টি দই", price:100, unlock:1, color:"#f3dfba",
     steps:[["Milk","#e8e2d2","milk"],["Sugar","#cfc4ae","sugar"],["Jaggery","#a05a2c","jaggery"],["Curd culture","#efe6d0","curd"],["Earthen pot","#b0623a","earthen-pot"],["Set slowly","#8a6d3b","earthen-pot"]] },
   { name:"Shorshe Ilish", bn:"সরষে ইলিশ", price:350, unlock:2, color:"#d9a51f",
@@ -33,8 +39,8 @@ let pieceCount = 0;
    pot, slow cook, set slowly) never appear as floating pieces, and liquids
    (oil, milk, ghee) show as sauce sheen + bubbles instead of a photo. */
 const NO_PIECE = new Set(["roll-luchi","luchi","fry-golden","steam","earthen-pot","slow-cook"]);
-const LIQUID = new Set(["hot-oil","mustard-oil","milk","coconut-milk","ghee"]);
-const POWDER = new Set(["turmeric","salt","garam-masala","sugar","kashmiri-chilli","mustard-paste","ginger-garlic","curd","jaggery"]);
+const LIQUID = new Set(["hot-oil","mustard-oil","milk","coconut-milk","ghee","soy-sauce"]);
+const POWDER = new Set(["turmeric","salt","garam-masala","sugar","kashmiri-chilli","mustard-paste","ginger-garlic","curd","jaggery","beaten-egg","coriander","spring-onion"]);
 /* pile slots: centre first, then sides, back row smaller/higher, front biggest */
 const SLOTS = [
   {x:40,y:33,s:100,r:-6,tilt:15},{x:24,y:40,s:90,r:9,tilt:19},
@@ -329,6 +335,6 @@ $("dishBn").textContent = dish.bn;
 renderMenu(); renderDots();
 showSheet("Ranna",
   "Bengali night-market kitchen. Add each dish's ingredients in the right order, control the heat, and serve in the green zone before patience runs out. Hints guide your first three orders.",
-  [["6","Dishes"],["8","Orders a day"],["★","Earn tips"]],
+  [["9","Dishes"],["8","Orders a day"],["★","Earn tips"]],
   "Start cooking");
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
